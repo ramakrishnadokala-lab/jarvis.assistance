@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020b19">
+<title>J.A.R.V.I.S</title>
+
+<style>
+:root{--cyan:#36dfff;--blue:#168cff}
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;
+ background:radial-gradient(ellipse at 50% 38%,#082849,#03152a 55%,#010713);
+ color:#d8f4ff;font-family:Arial,sans-serif
+}
+.app{min-height:100vh;max-width:900px;margin:auto;padding:12px 14px 90px}
+.top{
+ height:95px;border:2px solid #507da0;border-radius:10px;
+ box-shadow:0 0 12px #168bd044,inset 0 0 16px #168bd022;
+ display:flex;flex-direction:column;justify-content:center;
+ align-items:center;background:#020c1b99
+}
+.logo{font-size:clamp(27px,6vw,40px);letter-spacing:10px;color:#6bdcff;text-shadow:0 0 12px #27aeea}
+.listening{font-size:11px;letter-spacing:3px;color:#6ba4c9;margin-top:5px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.infoBox{
+ height:62px;border:1px solid #426b8e;border-radius:9px;
+ background:#031225bb;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;color:#a8d9f7
+}
+#clock{font-size:18px}
+#date{font-size:9px;color:#6685a4;margin-top:3px}
+#battery{font-size:17px}
+.batterybar{width:38%;height:5px;background:#0a3552;border-radius:8px;margin-top:6px}
+.batteryfill{height:100%;width:50%;background:#27bfea}
+.page{display:none;max-width:700px;margin:16px auto}
+.page.active{display:block}
+
+/* NEW JARVIS CORE */
+
+.coreArea{
+ height:290px;display:flex;align-items:center;justify-content:center
+}
+
+.core{
+ width:205px;height:205px;border-radius:50%;
+ position:relative;display:grid;place-items:center;
+ cursor:pointer;isolation:isolate;
+ background:
+ radial-gradient(circle,#02050c 48%,#07101e 70%,#02050c 100%);
+ box-shadow:
+ 0 0 0 2px #071323,
+ 0 0 0 4px #168cff55,
+ 0 0 12px #168cff88,
+ 0 0 30px #087bff44,
+ inset 0 0 20px #147dff33;
+}
+
+/* Outer mechanical rings */
+.core:before{
+ content:"";position:absolute;inset:5px;
+ border-radius:50%;
+ border:2px solid #178bff;
+ box-shadow:
+ 0 0 8px #168cff,
+ inset 0 0 8px #168cff55;
+}
+
+.core:after{
+ content:"";position:absolute;inset:13px;
+ border-radius:50%;
+ border:1px dashed #42b5ff;
+ opacity:.8;
+}
+
+/* Small outer dotted ring */
+.ticks{
+ position:absolute;inset:-5px;
+ border-radius:50%;
+ border:2px dotted #258fff99;
+}
+
+/* Inner rings */
+.ring{
+ position:absolute;inset:23px;
+ border-radius:50%;
+ border:2px solid #168cff;
+ box-shadow:0 0 10px #168cff55;
+}
+
+.ring.two{
+ inset:34px;
+ border:1px dashed #54bdff;
+ box-shadow:0 0 8px #168cff66;
+}
+
+.ring.three{
+ inset:43px;
+ border:1px solid #1764bb88;
+}
+
+/* Core centre */
+.center{
+ position:absolute;
+ inset:52px;
+ border-radius:50%;
+ background:radial-gradient(circle,#07182a 0%,#020710 75%);
+ border:1px solid #258fff99;
+ box-shadow:
+ 0 0 12px #168cff55,
+ inset 0 0 18px #087bff44;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ z-index:2;
+}
+
+.coreName{
+ color:#c8edff;
+ font-size:12px;
+ letter-spacing:3px;
+ font-weight:bold;
+ text-shadow:0 0 8px #168cff;
+ white-space:nowrap;
+}
+
+.coreOnline{
+ color:#42baff;
+ font-size:7px;
+ letter-spacing:3px;
+ text-shadow:0 0 8px #168cff;
+}
+
+.coreDot{
+ position:absolute;
+ width:5px;height:5px;
+ background:#48c5ff;
+ border-radius:50%;
+ box-shadow:0 0 8px #168cff,0 0 15px #168cff;
+}
+
+.coreDot.d1{top:19px;left:50%}
+.coreDot.d2{bottom:19px;left:50%}
+.coreDot.d3{left:19px;top:50%}
+.coreDot.d4{right:19px;top:50%}
+
+.core.listening:after,
+.core.speaking:after{
+ animation:rotate 5s linear infinite
+}
+.core.listening .ring.two,
+.core.speaking .ring.two{
+ animation:rotateReverse 7s linear infinite
+}
+.core.listening .center,
+.core.speaking .center{
+ box-shadow:0 0 22px #168cffaa,inset 0 0 20px #168cff77
+}
+.core.listening .coreDot,
+.core.speaking .coreDot{
+ animation:pulse .8s infinite
+}
+.core.speaking .coreDot{animation-duration:.42s}
+
+@keyframes rotate{
+ to{transform:rotate(360deg)}
+}
+@keyframes rotateReverse{
+ to{transform:rotate(-360deg)}
+}
+@keyframes pulse{
+ 50%{transform:scale(1.5);filter:brightness(1.8)}
+}
+
+.responsePanel{
+ min-height:175px;background:linear-gradient(180deg,#04172b55,#061b32aa);
+ border:1px solid #0b2b49;padding:13px;overflow:auto;
+ color:#bdeaff;font-size:14px;line-height:1.5;white-space:pre-wrap
+}
+.hint{color:#507b9b;text-align:center;margin-top:55px;font-size:12px}
+.controls{display:flex;justify-content:center;gap:10px;margin:12px 0}
+button{
+ font:inherit;color:#bfefff;background:#06213a;border:1px solid #28618a;
+ border-radius:8px;padding:10px 14px;cursor:pointer
+}
+button.primary{background:#07517a;border-color:#34cfff;color:white}
+button:disabled{opacity:.5;cursor:wait}
+#voiceState{text-align:center;color:#49cfff;font-size:11px;letter-spacing:2px;min-height:17px}
+.bottom{
+ position:fixed;z-index:5;bottom:0;left:0;right:0;height:76px;
+ background:#03152aee;border-top:1px solid #244c70;
+ display:flex;justify-content:space-around;align-items:center;
+ padding:4px 4px env(safe-area-inset-bottom)
+}
+.nav{
+ border:0;background:transparent;min-width:0;flex:1;height:65px;
+ padding:4px 1px;color:#527fa3;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:3px
+}
+.nav.active{color:#4bdcff}
+.nav .ico{font-size:22px}
+.nav .txt{font-size:9px;white-space:nowrap}
+.panel{border:1px solid #245276;background:#04182ddd;border-radius:9px;padding:14px}
+.panel h2{font-size:17px;font-weight:400;color:#5bdcff;letter-spacing:2px;margin:0 0 12px}
+.small{font-size:12px;color:#7fa3c1;line-height:1.5}
+.chatlog{height:43vh;min-height:220px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:8px 0}
+.bubble{padding:10px 12px;border-radius:9px;max-width:88%;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#0b4770;border:1px solid #2075a4}
+.assistant{align-self:flex-start;background:#09253d;border:1px solid #245276}
+.inputrow{display:flex;gap:7px}
+.inputrow input{min-width:0;flex:1}
+input,textarea,select{
+ background:#010e1e;color:#dff7ff;border:1px solid #285477;
+ border-radius:7px;padding:11px;font-size:14px;width:100%
+}
+.field{display:flex;flex-direction:column;gap:7px;margin:13px 0;color:#a9cde4;font-size:13px}
+.range{width:100%;accent-color:#24c8f4}
+.historyItem{border-bottom:1px solid #1b3b58;padding:10px 0;font-size:13px;white-space:pre-wrap}
+.status{margin-top:10px;color:#6bdcff;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+hr{border-color:#245276;margin:22px 0}
+
+@media(min-width:700px){
+ .app{padding-top:20px}
+ .coreArea{height:320px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="top">
+ <div class="logo">J.A.R.V.I.S</div>
+ <div class="listening" id="topState">READY</div>
+</header>
+
+<div class="info">
+ <div class="infoBox">
+  <div id="clock">--:--:--</div>
+  <div id="date">LOADING DATE</div>
+ </div>
+ <div class="infoBox">
+  <div id="battery">--%</div>
+  <div class="batterybar"><div class="batteryfill" id="batteryFill"></div></div>
+ </div>
+</div>
+
+<section id="homePage" class="page active">
+ <div class="coreArea">
+  <div class="core" id="core" role="button" tabindex="0" aria-label="Start JARVIS">
+   <div class="ticks"></div>
+   <div class="ring"></div>
+   <div class="ring two"></div>
+   <div class="ring three"></div>
+   <div class="center">
+    <div class="coreName">J.A.R.V.I.S</div>
+    <div class="coreOnline">● ONLINE</div>
+   </div>
+   <div class="coreDot d1"></div>
+   <div class="coreDot d2"></div>
+   <div class="coreDot d3"></div>
+   <div class="coreDot d4"></div>
+  </div>
+ </div>
+
+ <div class="responsePanel" id="voiceResponse">
+  <div class="hint">JARVIS IS READY<br>Tap the glowing core and speak</div>
+ </div>
+ <div id="voiceState">VOICE ASSISTANT STANDBY</div>
+ <div class="controls">
+  <button class="primary" id="listenBtn">🎙 START LISTENING</button>
+  <button id="stopBtn">STOP</button>
+ </div>
+</section>
+
+<section id="chatPage" class="page">
+ <div class="panel">
+  <h2>CHAT</h2>
+  <div class="small">Text-only mode. Voice listening is paused.</div>
+  <div class="chatlog" id="chatlog"></div>
+  <div class="inputrow">
+   <input id="chatInput" placeholder="Message JARVIS..." autocomplete="off">
+   <button class="primary" id="sendChat">SEND</button>
+  </div>
+ </div>
+</section>
+
+<section id="soundPage" class="page">
+ <div class="panel">
+  <h2>SOUND SETTINGS</h2>
+
+  <label class="field">Speaking volume <span id="volLabel">85%</span>
+   <input class="range" id="volume" type="range" min="0" max="100" value="85">
+  </label>
+
+  <label class="field">Speaking speed <span id="rateLabel">1.0x</span>
+   <input class="range" id="rate" type="range" min=".7" max="1.3" step=".1" value="1">
+  </label>
+
+  <button class="primary" id="testVoice">TEST SARVAM VOICE</button>
+
+  <hr>
+  <h2>GEMINI AI CONNECTION</h2>
+  <div class="small">Gemini is the JARVIS brain. Internet connection is required.</div>
+
+  <label class="field">Gemini API address
+   <input id="serverUrl" value="https://generativelanguage.googleapis.com/v1beta" readonly>
+  </label>
+
+  <label class="field">Gemini API token
+   <input id="apiToken" type="password" placeholder="Paste your Google AI Studio API key" autocomplete="off">
+  </label>
+
+  <label class="field">Gemini Model ID
+   <input id="modelId" value="gemini-3.5-flash-lite">
+  </label>
+
+  <button class="primary" id="saveSettings">SAVE GEMINI SETTINGS</button>
+  <button id="testConnection">TEST GEMINI</button>
+  <div class="status" id="connectionStatus">Gemini is not connected yet.</div>
+
+  <hr>
+  <h2>SARVAM AI VOICE CONNECTION</h2>
+  <div class="small">Telugu uses Shubh. English uses Ratan.</div>
+
+  <label class="field">Sarvam API token
+   <input id="sarvamToken" type="password" placeholder="Paste your Sarvam API key" autocomplete="off">
+  </label>
+
+  <label class="field">Sarvam model
+   <select id="sarvamModel">
+    <option value="bulbul:v3" selected>Bulbul v3</option>
+    <option value="bulbul:v4-flash">Bulbul v4 Flash</option>
+   </select>
+  </label>
+
+  <label class="field">Telugu voice
+   <select id="teluguSpeaker"><option value="shubh">Shubh</option></select>
+  </label>
+
+  <label class="field">English voice
+   <select id="englishSpeaker"><option value="ratan">Ratan</option></select>
+  </label>
+
+  <button class="primary" id="saveSarvam">SAVE SARVAM SETTINGS</button>
+  <button id="testSarvam">TEST SARVAM CONNECTION</button>
+  <div class="status" id="sarvamStatus">Sarvam voice is not connected yet.</div>
+
+  <div class="small" style="margin-top:15px">
+   Security: API keys are kept in this page's memory only. Do not publish this HTML file or share your keys.
+  </div>
+ </div>
+</section>
+
+<section id="libraryPage" class="page">
+ <div class="panel">
+  <h2>LIBRARY</h2>
+  <button id="clearHistory">CLEAR HISTORY</button>
+  <div id="history"></div>
+ </div>
+</section>
+
+</div>
+
+<nav class="bottom">
+ <button class="nav active" data-page="homePage">
+  <span class="ico">⌂</span><span class="txt">HOME</span>
+ </button>
+ <button class="nav" data-page="chatPage">
+  <span class="ico">▣</span><span class="txt">CHAT</span>
+ </button>
+ <button class="nav" data-page="soundPage">
+  <span class="ico">◖))</span><span class="txt">SOUND</span>
+ </button>
+ <button class="nav" data-page="libraryPage">
+  <span class="ico">▤</span><span class="txt">LIBRARY</span>
+ </button>
+</nav>
+
+<script>
+(()=>{
+"use strict";
+
+const $=id=>document.getElementById(id);
+
+const GEMINI_BASE="https://generativelanguage.googleapis.com/v1beta";
+const SARVAM_URL="https://api.sarvam.ai/text-to-speech";
+
+let currentPage="homePage";
+let recognition=null;
+let listening=false;
+let visionListening=false;
+let visionMode="camera";
+let cameraStream=null;
+let uploadedImage=null;
+let apiKey="",sarvamKey="";
+let history=[],conversation=[];
+let requestInProgress=false;
+let currentAudio=null;
+let visionRestartTimer=null;
+let visionBusy=false;
+
+try{
+ history=JSON.parse(localStorage.getItem("jarvisHistory")||"[]");
+ if(!Array.isArray(history))history=[];
+}catch(e){history=[];}
+
+$("serverUrl").value=GEMINI_BASE;
+$("modelId").value=localStorage.getItem("jarvisGeminiModel")||"gemini-3.5-flash-lite";
+$("sarvamModel").value=localStorage.getItem("jarvisSarvamModel")||"bulbul:v3";
+
+/* CLOCK */
+function updateClock(){
+ const d=new Date();
+ $("clock").textContent=d.toLocaleTimeString([],{
+  hour:"2-digit",minute:"2-digit",second:"2-digit"
+ });
+ $("date").textContent=d.toLocaleDateString([],{
+  weekday:"long",month:"short",day:"2-digit",year:"numeric"
+ }).toUpperCase();
+}
+updateClock();
+setInterval(updateClock,1000);
+
+/* BATTERY */
+if(navigator.getBattery){
+ navigator.getBattery().then(b=>{
+  function updateBattery(){
+   const level=Math.round(b.level*100);
+   $("battery").textContent=level+"%";
+   $("batteryFill").style.width=level+"%";
+  }
+  updateBattery();
+  b.addEventListener("levelchange",updateBattery);
+ }).catch(()=>{});
+}
+
+/* STATUS */
+function setState(message){
+ $("voiceState").textContent=message;
+ $("topState").textContent=message;
+}
+
+/* GEMINI */
+function saveGeminiSettings(){
+ const model=$("modelId").value.trim();
+ if(!apiKey)throw new Error("Enter your Gemini API key.");
+ if(!model)throw new Error("Enter a Gemini model ID.");
+ localStorage.setItem("jarvisGeminiModel",model);
+}
+
+async function geminiRequest(contents,options={}){
+ const key=apiKey;
+ const model=$("modelId").value.trim();
+
+ if(!key)throw new Error("Enter your Gemini API key in SOUND settings.");
+ if(!model)throw new Error("Enter Gemini Model ID.");
+
+ const url=GEMINI_BASE+"/models/"+encodeURIComponent(model)+":generateContent";
+
+ const generationConfig={
+  temperature:options.temperature??0.35,
+  maxOutputTokens:options.maxOutputTokens??900
+ };
+
+ if(options.responseMimeType){
+  generationConfig.responseMimeType=options.responseMimeType;
+ }
+
+ const payload={
+  contents,
+  generationConfig,
+  systemInstruction:{
+   parts:[{
+    text:options.systemInstruction||
+    "You are JARVIS, a helpful intelligent personal AI assistant. Reply naturally in the same language the user speaks. If the user speaks Telugu, reply in Telugu. If the user speaks Hindi, reply in Hindi. Otherwise reply in English. Be clear, friendly and concise."
+   }]
+  }
+ };
+
+ const response=await fetch(url,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   "x-goog-api-key":key
+  },
+  body:JSON.stringify(payload)
+ });
+
+ const data=await response.json().catch(()=>({}));
+
+ if(!response.ok){
+  throw new Error(data.error?.message||data.message||("HTTP "+response.status));
+ }
+
+ const candidate=data.candidates?.[0];
+ const answer=candidate?.content?.parts?.map(p=>p.text||"").join("").trim();
+
+ if(!answer){
+  const reason=candidate?.finishReason||data.promptFeedback?.blockReason||"No response text";
+  throw new Error("Gemini returned no text. Reason: "+reason);
+ }
+
+ return answer;
+}
+
+/* GEMINI SETTINGS */
+$("saveSettings").addEventListener("click",()=>{
+ try{
+  apiKey=$("apiToken").value.trim();
+  saveGeminiSettings();
+  $("connectionStatus").textContent="Gemini settings saved.\nModel: "+$("modelId").value.trim();
+ }catch(error){
+  $("connectionStatus").textContent=error.message;
+ }
+});
+
+$("testConnection").addEventListener("click",async()=>{
+ const b=$("testConnection");
+ b.disabled=true;
+ $("connectionStatus").textContent="Connecting to Google Gemini...";
+
+ try{
+  apiKey=$("apiToken").value.trim();
+  saveGeminiSettings();
+
+  const answer=await geminiRequest([
+   {role:"user",parts:[{text:"Reply with exactly: JARVIS ONLINE"}]}
+  ]);
+
+  $("connectionStatus").textContent=
+   "CONNECTED TO GEMINI SUCCESSFULLY!\nModel: "+
+   $("modelId").value.trim()+"\nTest response: "+answer;
+
+ }catch(e){
+  $("connectionStatus").textContent="GEMINI CONNECTION FAILED.\n"+e.message;
+ }finally{
+  b.disabled=false;
+ }
+});
+
+/* SARVAM */
+function saveSarvamSettings(){
+ if(!sarvamKey)throw new Error("Enter your Sarvam API key.");
+ localStorage.setItem("jarvisSarvamModel",$("sarvamModel").value);
+}
+
+$("saveSarvam").addEventListener("click",()=>{
+ try{
+  sarvamKey=$("sarvamToken").value.trim();
+  saveSarvamSettings();
+  $("sarvamStatus").textContent=
+   "Sarvam settings saved.\nModel: "+$("sarvamModel").value+
+   "\nTelugu: Shubh | English: Ratan";
+ }catch(e){
+  $("sarvamStatus").textContent=e.message;
+ }
+});
+
+function getLanguage(text){
+ return /[\u0C00-\u0C7F]/.test(text)?"te-IN":
+        /[\u0900-\u097F]/.test(text)?"hi-IN":"en-IN";
+}
+
+/* LISTENING CONTROL */
+function stopListening(){
+ if(recognition){
+  try{
+   recognition.onend=null;
+   recognition.stop();
+  }catch(e){}
+ }
+ listening=false;
+ visionListening=false;
+ clearTimeout(visionRestartTimer);
+}
+
+function stopRecognition(){
+ stopListening();
+}
+
+function stopSpeech(){
+ if(currentAudio){
+  currentAudio.pause();
+  currentAudio.src="";
+  currentAudio=null;
+ }
+ $("core").className="core";
+}
+
+/* SARVAM SPEAKING */
+async function speak(text,language){
+ if(
+  currentPage!=="homePage"&&
+  currentPage!=="visionPage"&&
+  currentPage!=="soundPage"
+ )return;
+
+ if(!sarvamKey){
+  if(currentPage==="visionPage"){
+   setVisionStatus("ADD SARVAM API KEY IN SOUND SETTINGS");
+  }else if(currentPage==="soundPage"){
+   $("sarvamStatus").textContent="ADD SARVAM API KEY IN SOUND SETTINGS";
+  }else{
+   setState("ADD SARVAM API KEY IN SOUND SETTINGS");
+  }
+  return;
+ }
+
+ stopSpeech();
+
+ const lang=language||getLanguage(text);
+ const speaker=lang==="te-IN"?
+  $("teluguSpeaker").value:
+  $("englishSpeaker").value;
+
+ const pace=Math.max(.5,Math.min(2,Number($("rate").value)||1));
+ const loudness=Math.max(.1,Math.min(2.5,(Number($("volume").value)||0)/85));
+
+ try{
+  if(currentPage==="homePage"){
+   $("core").className="core speaking";
+   setState("SARVAM GENERATING VOICE...");
+  }else if(currentPage==="visionPage"){
+   setVisionStatus("JARVIS IS PREPARING VOICE...");
+  }else{
+   $("sarvamStatus").textContent="GENERATING SARVAM TEST VOICE...";
+  }
+
+  const response=await fetch(SARVAM_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "api-subscription-key":sarvamKey
+   },
+   body:JSON.stringify({
+    text:String(text).slice(0,2500),
+    language_code:lang,
+    model:$("sarvamModel").value,
+    speaker,pace,loudness,
+    output_audio_codec:"wav"
+   })
+  });
+
+  const data=await response.json().catch(()=>({}));
+
+  if(!response.ok){
+   throw new Error(data.error?.message||data.message||("HTTP "+response.status));
+  }
+  if(!data.audios||!data.audios[0]){
+   throw new Error("Sarvam returned no audio.");
+  }
+
+  const raw=atob(data.audios[0]);
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+
+  const blob=new Blob([bytes],{type:"audio/wav"});
+  const url=URL.createObjectURL(blob);
+
+  currentAudio=new Audio(url);
+  currentAudio.volume=Math.max(0,Math.min(1,Number($("volume").value)/100));
+
+  currentAudio.onended=()=>{
+   URL.revokeObjectURL(url);
+   currentAudio=null;
+   $("core").className="core";
+
+   if(currentPage==="visionPage"){
+    setVisionStatus("LISTENING — ASK YOUR NEXT QUESTION");
+    restartVisionListening();
+   }else if(currentPage==="soundPage"){
+    $("sarvamStatus").textContent="SARVAM VOICE TEST COMPLETED.";
+   }else{
+    setState("VOICE ASSISTANT STANDBY");
+   }
+  };
+
+  currentAudio.onerror=()=>{
+   URL.revokeObjectURL(url);
+   currentAudio=null;
+   $("core").className="core";
+
+   if(currentPage==="visionPage"){
+    setVisionStatus("AUDIO PLAYBACK ERROR");
+    restartVisionListening();
+   }else if(currentPage==="soundPage"){
+    $("sarvamStatus").textContent="SARVAM AUDIO PLAYBACK ERROR.";
+   }else{
+    setState("SARVAM AUDIO PLAYBACK ERROR");
+   }
+  };
+
+  await currentAudio.play();
+
+  if(currentPage==="homePage"){
+   setState("JARVIS SPEAKING — SARVAM "+speaker.toUpperCase());
+  }else if(currentPage==="visionPage"){
+   setVisionStatus("JARVIS SPEAKING");
+  }else{
+   $("sarvamStatus").textContent="SARVAM VOICE PLAYING — "+speaker.toUpperCase();
+  }
+
+ }catch(e){
+  $("core").className="core";
+
+  if(currentPage==="visionPage"){
+   setVisionStatus("SARVAM ERROR: "+e.message);
+   restartVisionListening();
+  }else if(currentPage==="soundPage"){
+   $("sarvamStatus").textContent="SARVAM ERROR: "+e.message;
+  }else{
+   setState("SARVAM ERROR: "+e.message);
+  }
+ }
+}
+
+async function testSarvamConnection(){
+ if(!sarvamKey)throw new Error("Enter your Sarvam API key first.");
+ await speak("Hello. I am JARVIS. How can I help you?","en-IN");
+}
+
+$("testSarvam").addEventListener("click",async()=>{
+ try{
+  sarvamKey=$("sarvamToken").value.trim();
+  saveSarvamSettings();
+  $("sarvamStatus").textContent="Sending test voice request...";
+  await testSarvamConnection();
+ }catch(e){
+  $("sarvamStatus").textContent="SARVAM TEST FAILED.\n"+e.message;
+ }
+});
+
+$("testVoice").addEventListener("click",()=>{
+ sarvamKey=$("sarvamToken").value.trim();
+ if(!sarvamKey){
+  $("sarvamStatus").textContent="Enter your Sarvam API key first.";
+  return;
+ }
+ speak("Hello. I am JARVIS. How can I help you?","en-IN");
+});
+
+/* CHAT MEMORY */
+async function askJarvis(question){
+ if(requestInProgress)throw new Error("JARVIS is already processing another request.");
+ requestInProgress=true;
+
+ try{
+  const messages=[];
+
+  for(const item of conversation.slice(-12)){
+   messages.push({
+    role:item.role==="assistant"?"model":"user",
+    parts:[{text:item.content}]
+   });
+  }
+
+  messages.push({role:"user",parts:[{text:question}]});
+
+  const answer=await geminiRequest(messages);
+
+  conversation.push(
+   {role:"user",content:question},
+   {role:"assistant",content:answer}
+  );
+
+  conversation=conversation.slice(-24);
+
+  history.push({
+   q:question,a:answer,time:new Date().toLocaleString()
+  });
+
+  history=history.slice(-60);
+
+  try{
+   localStorage.setItem("jarvisHistory",JSON.stringify(history));
+  }catch(e){}
+
+  return answer;
+ }finally{
+  requestInProgress=false;
+ }
+}
+
+/* HOME VOICE */
+async function voiceQuestion(question){
+ stopListening();
+ $("voiceResponse").textContent="YOU: "+question+"\n\nJARVIS IS THINKING...";
+ setState("JARVIS THINKING...");
+
+ try{
+  const answer=await askJarvis(question);
+  if(currentPage!=="homePage")return;
+
+  $("voiceResponse").textContent="YOU: "+question+"\n\nJARVIS: "+answer;
+  await speak(answer,getLanguage(answer));
+
+ }catch(e){
+  $("voiceResponse").textContent="JARVIS ERROR: "+e.message;
+  setState("CONNECTION ERROR");
+ }
+}
+
+function startListening(){
+ if(currentPage!=="homePage")return;
+
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  setState("SPEECH INPUT NOT SUPPORTED. USE CHAT.");
+  return;
+ }
+
+ if(!apiKey)apiKey=$("apiToken").value.trim();
+ if(!apiKey){
+  setState("ENTER GEMINI API KEY IN SOUND SETTINGS.");
+  return;
+ }
+
+ if(listening)return;
+
+ if(!recognition){
+  recognition=new SpeechRecognition();
+  recognition.continuous=false;
+  recognition.interimResults=false;
+  recognition.lang="en-IN";
+
+  recognition.onstart=()=>{
+   listening=true;
+   $("core").className="core listening";
+   $("listenBtn").textContent="LISTENING...";
+   setState("LISTENING...");
+  };
+
+  recognition.onresult=event=>{
+   const text=event.results[0][0].transcript;
+   if(text.trim())voiceQuestion(text.trim());
+  };
+
+  recognition.onerror=event=>{
+   listening=false;
+   $("core").className="core";
+   setState("MICROPHONE ERROR: "+event.error);
+  };
+
+  recognition.onend=()=>{
+   listening=false;
+   $("core").className="core";
+   $("listenBtn").textContent="🎙 START LISTENING";
+  };
+ }
+
+ try{
+  recognition.start();
+ }catch(e){
+  setState("TAP AGAIN TO START MICROPHONE");
+ }
+}
+
+$("core").addEventListener("click",startListening);
+$("core").addEventListener("keydown",e=>{
+ if(e.key==="Enter"||e.key===" "){
+  e.preventDefault();
+  startListening();
+ }
+});
+$("listenBtn").addEventListener("click",startListening);
+
+$("stopBtn").addEventListener("click",()=>{
+ stopListening();
+ stopSpeech();
+ setState("STOPPED");
+});
+
+/* CHAT PAGE */
+function addBubble(role,text){
+ const bubble=document.createElement("div");
+ bubble.className="bubble "+role;
+ bubble.textContent=text;
+ $("chatlog").appendChild(bubble);
+ $("chatlog").scrollTop=$("chatlog").scrollHeight;
+}
+
+async function chatQuestion(){
+ const input=$("chatInput");
+ const question=input.value.trim();
+
+ if(!question||requestInProgress)return;
+
+ input.value="";
+ addBubble("user",question);
+ $("sendChat").disabled=true;
+
+ try{
+  const answer=await askJarvis(question);
+  if(currentPage==="chatPage")addBubble("assistant",answer);
+ }catch(e){
+  addBubble("assistant","Connection error: "+e.message);
+ }finally{
+  $("sendChat").disabled=false;
+ }
+}
+
+$("sendChat").addEventListener("click",chatQuestion);
+$("chatInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")chatQuestion();
+});
+
+function showPage(id){
+ if(currentPage===id&&id!=="homePage"){
+  id="homePage";
+ }
+
+ if(currentPage==="visionPage"){
+  exitVision();
+ }
+
+ if(currentPage==="homePage"){
+  stopListening();
+ }
+
+ if(id!=="homePage"){
+  stopListening();
+  stopSpeech();
+ }
+
+ currentPage=id;
+
+ document.querySelectorAll(".page").forEach(p=>{
+  p.classList.toggle("active",p.id===id);
+ });
+
+ document.querySelectorAll(".nav").forEach(n=>{
+  n.classList.toggle("active",n.dataset.page===id);
+ });
+
+ if(id==="chatPage"){
+  setState("TEXT CHAT MODE");
+ }else if(id==="visionPage"){
+  setState("VISION STARTING");
+  enterVision();
+ }else if(id==="libraryPage"){
+  setState("LIBRARY");
+  renderHistory();
+ }else if(id==="homePage"){
+  setState("VOICE ASSISTANT STANDBY");
+ }else{
+  setState("READY");
+ }
+}
+
+document.querySelectorAll(".nav").forEach(n=>{
+ n.addEventListener("click",()=>showPage(n.dataset.page));
+});
+
+/* LIBRARY */
+function renderHistory(){
+ const element=$("history");
+ element.innerHTML="";
+
+ if(!history.length){
+  element.textContent="No conversations saved yet.";
+  return;
+ }
+
+ history.slice().reverse().forEach(item=>{
+  const div=document.createElement("div");
+  div.className="historyItem";
+  div.textContent=
+   item.time+"\nYOU: "+item.q+"\nJARVIS: "+item.a;
+  element.appendChild(div);
+ });
+}
+
+$("clearHistory").addEventListener("click",()=>{
+ history=[];
+ conversation=[];
+ localStorage.removeItem("jarvisHistory");
+ renderHistory();
+});
+
+/* SOUND CONTROLS */
+$("volume").addEventListener("input",()=>{
+ $("volLabel").textContent=$("volume").value+"%";
+});
+
+$("rate").addEventListener("input",()=>{
+ $("rateLabel").textContent=Number($("rate").value).toFixed(1)+"x";
+});
+
+/* CLEANUP */
+window.addEventListener("beforeunload",()=>{
+ stopListening();
+ stopVisionRecognition();
+ stopVisionCamera();
+ stopSpeech();
+});
+
+
+})();
+</script>
+</body>
+</html>
